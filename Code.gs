@@ -816,20 +816,23 @@ function startNewRevision(names, store) {
  * @return {{id:string,name:string,date:string}[]}
  */
 function listRevisions(storeName) {
-  storeName = storeName.toLowerCase().trim();
+  storeName = String(storeName || '').toLowerCase().trim();
+  if (!storeName) return [];
   const conf = getConfig();
   const parentFolderId = conf.parentFolderId || '1PqVTfIpJKQRuxUcxwHVubfNOsvRTWzXG';
   const root = DriveApp.getFolderById(parentFolderId);
   const matches = [];
   collectFilesRecursively(root, storeName, matches);
-  return matches.map(f=>({
-    id:   f.getId(),
-    name: f.getName(),
-    date: Utilities.formatDate(
-            f.getDateCreated(),
-            Session.getScriptTimeZone(),
-            'yyyy-MM-dd')
-  }));
+  const tz = Session.getScriptTimeZone();
+  return matches
+    // Само Google таблици – .xlsx копията не могат да се отворят със SpreadsheetApp
+    .filter(f => f.getMimeType() === MimeType.GOOGLE_SHEETS)
+    .sort((a, b) => b.getDateCreated() - a.getDateCreated())
+    .map(f => ({
+      id:   f.getId(),
+      name: f.getName(),
+      date: Utilities.formatDate(f.getDateCreated(), tz, 'yyyy-MM-dd HH:mm')
+    }));
 }
 
 /** Рекурсивен helper */
@@ -842,15 +845,40 @@ function collectFilesRecursively(folder, storeName, matches) {
   while(subs.hasNext()) collectFilesRecursively(subs.next(), storeName, matches);
 }
 
+const REVISION_HEADERS = ['Артикулен номер', 'Описание', 'Баркод', 'Количество'];
+
 /**
- * Връща данните от лист „Ревизия“ на Spreadsheet-а с дадено id
+ * Връща данните от ревизия като текст (първи ред – заглавия).
+ * Ревизиите се записват в първия лист без заглавен ред и с колона
+ * „Действие“ (иконите ✏️✖️), затова тук се нормализират.
  * @param {string} fileId
- * @return {any[][]}
+ * @return {string[][]}
  */
 function getRevisionData(fileId) {
   const ss = SpreadsheetApp.openById(fileId);
-  const sh = ss.getSheetByName('Ревизия');
-  return sh ? sh.getDataRange().getValues() : [];
+  const sheets = ss.getSheets();
+  const sh = sheets.find(s => s.getName().trim().toLowerCase() === 'ревизия') || sheets[0];
+  if (!sh || sh.getLastRow() === 0) return [];
+
+  // getDisplayValues връща текст – Date обекти не могат да се върнат към клиента
+  let values = sh.getDataRange().getDisplayValues()
+    .filter(r => r.some(c => String(c).trim() !== ''));
+  if (!values.length) return [];
+
+  const known = REVISION_HEADERS.concat(['Действие', 'Код', 'Име', 'Артикул']);
+  const hasHeader = values[0].some(c => known.indexOf(String(c).trim()) >= 0);
+  const header = hasHeader
+    ? values[0]
+    : values[0].map((_, i) => REVISION_HEADERS[i] || 'Колона ' + (i + 1));
+  const rows = hasHeader ? values.slice(1) : values;
+
+  // Махаме колони, които съдържат само иконите за редакция/изтриване или са празни
+  const isActionCell = c => String(c).replace(/[✏✖️\s]/g, '') === '';
+  const keep = header.map((h, i) =>
+    String(h).trim() !== 'Действие' && !(rows.length && rows.every(r => isActionCell(r[i])))
+  );
+  const pick = r => r.filter((_, i) => keep[i]);
+  return [pick(header)].concat(rows.map(pick));
 }
 
 

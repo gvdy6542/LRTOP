@@ -1277,205 +1277,96 @@ function addRowToTable(articleNumber, description, barcode, quantity) {
   tb.appendChild(tr);
   document.getElementById('itemDetails').style.display = 'table';
 }
-document.getElementById('viewRevisionsBtn').addEventListener('click', () => {
-  const storeName = document.getElementById('store').value.trim();
-  if (!storeName) return alert('Моля, въведете кода на магазина.');
+// 16. Преглед на ревизии – единствен обработчик за бутона
+function escapeRevHtml(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
+function openRevisions() {
+  const store = document.getElementById('store').value.trim();
+  if (!store) return alert('Моля, въведете кода на магазина.');
+
+  const btn  = document.getElementById('viewRevisionsBtn');
+  const list = document.getElementById('revList');
+  btn.disabled = true;
+  document.getElementById('revStoreName').textContent = store;
+  document.getElementById('revTableContainer').innerHTML = '';
+  list.innerHTML = '<li>Зареждане...</li>';
+  document.getElementById('revisionsModal').style.display = 'flex';
 
   google.script.run
     .withSuccessHandler(revs => {
-      // revs е масив от {name, url, date}
-      let html;
-      if (!revs.length) {
-        html = `<p>Няма открити ревизии за магазин “${storeName}”.</p>`;
-      } else {
-        html = '<ul style="padding-left:1em;">';
-        revs.forEach(r => {
-          html += `<li>
-                     <a href="${r.url}" target="_blank">${r.date} – ${r.name}</a>
-                   </li>`;
-        });
-        html += '</ul>';
-      }
-      // покажи модал
-      const overlay = document.createElement('div');
-      overlay.id = 'revisionsModal';
-      overlay.innerHTML = `
-        <div class="modal-box">
-          <h2>Ревизии за магазин “${storeName}”</h2>
-          ${html}
-          <button class="close-revisions">Затвори</button>
-        </div>`;
-      document.body.appendChild(overlay);
+      btn.disabled = false;
+      renderRevisions(revs);
     })
-    .listRevisions(storeName);
-});
-
-<!-- … твоят вече работещ код … -->
-
-// 16. Преглед на ревизии
-document.getElementById('viewRevisionsBtn').addEventListener('click', () => {
-  const store = document.getElementById('store').value.trim();
-  if (!store) return alert('Моля, въведете код на магазина.');
-
-  google.script.run
-    .withFailureHandler(e => alert('Грешка от сървъра: ' + e.message))
-    .withSuccessHandler(renderRevisionsModal)
+    .withFailureHandler(err => {
+      btn.disabled = false;
+      list.innerHTML = '<li>Грешка: ' + escapeRevHtml(err && err.message ? err.message : err) + '</li>';
+    })
     .listRevisions(store);
-});
+}
+document.getElementById('viewRevisionsBtn').addEventListener('click', openRevisions);
 
-function renderRevisionsModal(revs) {
-  if (!revs.length) {
-    return alert('Няма открити ревизии за този магазин.');
+function renderRevisions(revs) {
+  const list = document.getElementById('revList');
+  list.innerHTML = '';
+  if (!revs || !revs.length) {
+    list.innerHTML = '<li>Няма открити ревизии за този магазин.</li>';
+    return;
   }
-  const overlay = document.createElement('div');
-  overlay.id = 'revisionsModal';
-  overlay.innerHTML = `
-    <div class="modal-box">
-      <h2>Ревизии за магазин “${document.getElementById('store').value.trim()}”</h2>
-      <ul>
-        ${revs.map(r =>
-          `<li>
-             <button onclick="showRevisionData('${r.id}')">
-               ${r.date} — ${r.name}
-             </button>
-           </li>`
-        ).join('')}
-      </ul>
-      <button class="close-revisions">Затвори</button>
-    </div>`;
-  document.body.appendChild(overlay);
+  revs.forEach(r => {
+    const btn = document.createElement('button');
+    btn.className = 'rev-btn';
+    btn.textContent = `${r.date} — ${r.name}`;
+    btn.addEventListener('click', () => {
+      list.querySelectorAll('.rev-btn').forEach(b => b.style.fontWeight = '');
+      btn.style.fontWeight = 'bold';
+      loadRevisionData(r.id);
+    });
+    const li = document.createElement('li');
+    li.appendChild(btn);
+    list.appendChild(li);
+  });
 }
 
-function closeRevisions() {
-  const m = document.getElementById('revisionsModal');
-  if (m) m.remove();
-}
-
-function showRevisionData(fileId) {
+function loadRevisionData(fileId) {
+  const container = document.getElementById('revTableContainer');
+  container.innerHTML = '<p>Зареждане на ревизията...</p>';
   google.script.run
-    .withFailureHandler(e => alert('Грешка: '+e.message))
-    .withSuccessHandler(data => {
-      const box = document.querySelector('#revisionsModal .modal-box');
-      box.innerHTML = `
-        <h2>Данни от ревизия</h2>
-        <div class="table-container">
-          <table>
-            <thead><tr>${data[0].map(h=>`<th>${h}</th>`).join('')}</tr></thead>
-            <tbody>
-              ${data.slice(1).map(r=>
-                `<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`
-              ).join('')}
-            </tbody>
-          </table>
-        </div>
-        <button class="close-revisions">Затвори</button>`;
+    .withFailureHandler(e => {
+      container.innerHTML = '<p>Грешка: ' + escapeRevHtml(e && e.message ? e.message : e) + '</p>';
     })
+    .withSuccessHandler(renderRevisionTable)
     .getRevisionData(fileId);
 }
-// Стяга се единствено слушател за 'viewRevisionsBtn'
-    document.getElementById('viewRevisionsBtn').addEventListener('click', () => {
-      const store = document.getElementById('store').value.trim();
-      if (!store) return alert('Моля, въведете код на магазина.');
-      document.getElementById('revStoreName').textContent = store;
-      google.script.run
-        .withFailureHandler(e => alert('Грешка от сървъра: ' + e.message))
-        .withSuccessHandler(renderRevisions)
-        .listRevisions(store);
-    });
-
-    function renderRevisions(revs) {
-      const list = document.getElementById('revList');
-      list.innerHTML = '';
-      if (!revs.length) {
-        list.innerHTML = '<li>Няма открити ревизии.</li>';
-      } else {
-        revs.forEach(r => {
-          const btn = document.createElement('button');
-          btn.className = 'rev-btn';
-          btn.textContent = `${r.date} — ${r.name}`;
-          btn.addEventListener('click', () => loadRevisionData(r.id));
-          const li = document.createElement('li');
-          li.appendChild(btn);
-          list.appendChild(li);
-        });
-      }
-      document.getElementById('revisionsModal').style.display = 'flex';
-    }
-
-    // Закриване на модала
-    document.querySelector('#revisionsModal .close-revisions').addEventListener('click', () => {
-      document.getElementById('revisionsModal').style.display = 'none';
-      document.getElementById('revTableContainer').innerHTML = '';
-    });
-
-    function loadRevisionData(fileId) {
-      google.script.run
-        .withFailureHandler(e => alert('Грешка: ' + e.message))
-        .withSuccessHandler(renderRevisionTable)
-        .getRevisionData(fileId);
-    }
 
 function renderRevisionTable(data) {
-  // 1. Проверяваме дали data е валиден двумерен масив с поне един ред заглавия и поне един ред данни
-  if (!Array.isArray(data) || data.length < 2 || !Array.isArray(data[0])) {
-    console.warn('Няма данни за рендиране на таблица:', data);
-    return;
-  }
-
-  // 2. Вземаме контейнера и се уверяваме, че съществува
   const container = document.getElementById('revTableContainer');
-  if (!container) {
-    console.error('Липсва #revTableContainer в DOM-а');
+  if (!container) return;
+  if (!Array.isArray(data) || data.length < 2 || !Array.isArray(data[0])) {
+    container.innerHTML = '<p>Ревизията е празна или не може да бъде прочетена.</p>';
     return;
   }
-
-  // 3. Извличаме headers и rows
   const headers = data[0];
   const rows    = data.slice(1);
-
-  // 4. Сглобяваме HTML-а на таблицата
-  let html = '<table><thead><tr>'
-           + headers.map(h => `<th>${h}</th>`).join('')
+  let html = '<p>Артикули: ' + rows.length + '</p>'
+           + '<table><thead><tr>'
+           + headers.map(h => `<th>${escapeRevHtml(h)}</th>`).join('')
            + '</tr></thead><tbody>';
   rows.forEach(r => {
-    // За всеки ред гарантираме, че е масив
     if (!Array.isArray(r)) return;
-    html += '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>';
+    html += '<tr>' + r.map(c => `<td>${escapeRevHtml(c)}</td>`).join('') + '</tr>';
   });
   html += '</tbody></table>';
-
-  // 5. Вмъкваме HTML-а
   container.innerHTML = html;
 }
 
-    function closeRevisions() {
-  const modal = document.getElementById('revisionsModal');
-  modal.style.display = 'none';
+function closeRevisions() {
+  document.getElementById('revisionsModal').style.display = 'none';
   document.getElementById('revTableContainer').innerHTML = '';
 }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    const viewBtn = document.getElementById('viewRevisionsBtn');
-    viewBtn.addEventListener('click', () => {
-      const store = document.getElementById('store').value.trim();
-      if (!store) return alert('Моля, въведете код на магазина.');
-      // Блокираме бутона
-      viewBtn.disabled = true;
-      // Сигурно скриваме spinner-а, ако се появява
-      document.querySelectorAll('[role="progressbar"]').forEach(el => el.style.display = 'none');
-      google.script.run
-        .withSuccessHandler((revs) => {
-          renderRevisions(revs);
-          // Разблокираме бутона
-          viewBtn.disabled = false;
-        })
-        .withFailureHandler((err) => {
-          alert('Грешка: ' + err.message);
-          viewBtn.disabled = false;
-        })
-        .listRevisions(store);
-    });
-  });
   document.addEventListener('DOMContentLoaded', () => {
     const btn = document.getElementById("adminBtn");
     google.script.run.withSuccessHandler(f => {
