@@ -816,33 +816,43 @@ function startNewRevision(names, store) {
  * @return {{id:string,name:string,date:string}[]}
  */
 function listRevisions(storeName) {
-  storeName = String(storeName || '').toLowerCase().trim();
+  storeName = String(storeName || '').trim();
   if (!storeName) return [];
   const conf = getConfig();
   const parentFolderId = conf.parentFolderId || '1PqVTfIpJKQRuxUcxwHVubfNOsvRTWzXG';
   const root = DriveApp.getFolderById(parentFolderId);
-  const matches = [];
-  collectFilesRecursively(root, storeName, matches);
   const tz = Session.getScriptTimeZone();
-  return matches
-    // Само Google таблици – .xlsx копията не могат да се отворят със SpreadsheetApp
-    .filter(f => f.getMimeType() === MimeType.GOOGLE_SHEETS)
-    .sort((a, b) => b.getDateCreated() - a.getDateCreated())
-    .map(f => ({
-      id:   f.getId(),
-      name: f.getName(),
-      date: Utilities.formatDate(f.getDateCreated(), tz, 'yyyy-MM-dd HH:mm')
-    }));
-}
+  const prefix = storeName.toLowerCase();
 
-/** Рекурсивен helper */
-function collectFilesRecursively(folder, storeName, matches) {
-  if (folder.getName().toLowerCase().startsWith(storeName)) {
-    const files = folder.getFiles();
-    while(files.hasNext()) matches.push(files.next());
+  // Търсим директно папките, чието име съдържа кода на магазина,
+  // вместо да обхождаме рекурсивно всички папки (много бавно).
+  const safe = storeName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const folders = root.searchFolders("title contains '" + safe + "'");
+
+  const result = [];
+  const seen = {};
+  while (folders.hasNext()) {
+    const folder = folders.next();
+    if (!folder.getName().toLowerCase().startsWith(prefix)) continue;
+    // Само Google таблици – .xlsx копията не могат да се отворят със SpreadsheetApp
+    const files = folder.getFilesByType(MimeType.GOOGLE_SHEETS);
+    while (files.hasNext()) {
+      const f = files.next();
+      const id = f.getId();
+      if (seen[id]) continue;
+      seen[id] = true;
+      const created = f.getDateCreated();
+      result.push({
+        id:   id,
+        name: f.getName(),
+        ts:   created.getTime(),
+        date: Utilities.formatDate(created, tz, 'yyyy-MM-dd HH:mm')
+      });
+    }
   }
-  const subs = folder.getFolders();
-  while(subs.hasNext()) collectFilesRecursively(subs.next(), storeName, matches);
+
+  result.sort((a, b) => b.ts - a.ts);
+  return result.map(r => ({ id: r.id, name: r.name, date: r.date }));
 }
 
 const REVISION_HEADERS = ['Артикулен номер', 'Описание', 'Баркод', 'Количество'];
