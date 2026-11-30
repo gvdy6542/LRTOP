@@ -838,6 +838,8 @@ function listRevisions(storeName) {
     const files = folder.getFilesByType(MimeType.GOOGLE_SHEETS);
     while (files.hasNext()) {
       const f = files.next();
+      // „обработка_…“ са служебни копия на същата ревизия – не ги показваме
+      if (/^обработка_/i.test(f.getName().trim())) continue;
       const id = f.getId();
       if (seen[id]) continue;
       seen[id] = true;
@@ -877,10 +879,13 @@ function getRevisionData(fileId) {
 
   const known = REVISION_HEADERS.concat(['Действие', 'Код', 'Име', 'Артикул']);
   const hasHeader = values[0].some(c => known.indexOf(String(c).trim()) >= 0);
-  const header = hasHeader
-    ? values[0]
-    : values[0].map((_, i) => REVISION_HEADERS[i] || 'Колона ' + (i + 1));
   const rows = hasHeader ? values.slice(1) : values;
+  const isNumberCol = i => rows.length > 0 && rows.every(r =>
+    String(r[i]).trim() === '' || /^-?[\d\s]+([.,]\d+)?$/.test(String(r[i]).trim()));
+  const header = hasHeader
+    // Празно заглавие на числова колона = количество
+    ? values[0].map((h, i) => String(h).trim() === '' && isNumberCol(i) ? 'Количество' : h)
+    : values[0].map((_, i) => REVISION_HEADERS[i] || 'Колона ' + (i + 1));
 
   // Махаме колони, които съдържат само иконите за редакция/изтриване или са празни
   const isActionCell = c => String(c).replace(/[✏✖️\s]/g, '') === '';
