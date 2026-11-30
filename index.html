@@ -383,80 +383,121 @@
     box-shadow: 0 0 0 3px var(--color-primary-light);
   }
 
-  /* Модален прозорец за преглед на ревизии */
+  /* Модален прозорец за преглед на ревизии – две колони */
   #revisionsModal {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     background: rgba(0,0,0,0.5);
     display: none;
     justify-content: center;
     align-items: center;
     z-index: 10001;
+    padding: 16px;
   }
   #revisionsModal .modal-box {
     position: relative;
-    background: var(--color-card);
-    padding: 24px;
+    background: #FFFFFF;
+    color: #102A43;
     border-radius: 16px;
-    box-shadow: 0 8px 24px var(--shadow-light);
-    max-width: 800px;
-    width: 90%;
-    max-height: 90%;
-    overflow: auto;
+    box-shadow: 0 8px 24px rgba(16,42,67,0.15);
+    width: 100%;
+    max-width: 1150px;
+    max-height: calc(100vh - 32px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     text-align: left;
   }
-  /* Затварящ бутон „✖“ */
+  #revisionsModal .rv-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid #D5DDE0;
+  }
+  #revisionsModal .rv-head h2 {
+    margin: 0;
+    flex: 1 1 260px;
+    font-size: 1.35rem;
+    color: #102A43;
+  }
+  #revisionsModal #revSearch {
+    flex: 0 1 320px;
+    width: 100%;
+    margin: 0;
+    padding: 10px 14px;
+    font-size: 16px;
+    border: 2px solid #CAD2D3;
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: #102A43;
+  }
+  #revisionsModal #revSearch:focus {
+    outline: none;
+    border-color: #1E6B3A;
+  }
   #revisionsModal .close-modal {
-    position: absolute;
-    top: 16px;
-    right: 16px;
     background: transparent;
     border: none;
-    font-size: 1.25rem;
+    box-shadow: none;
+    font-size: 1.3rem;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 10px;
     cursor: pointer;
-    color: var(--color-text-light);
+    color: #334E68;
   }
   #revisionsModal .close-modal:hover {
-    color: var(--color-accent);
-    transform: scale(1.2);
+    background: #F0F4F8;
+    color: #C0392B;
+    transform: none;
   }
-  #revisionsModal .modal-box h2 {
-    margin-bottom: 16px;
-    color: var(--color-text);
+  #revisionsModal .rv-split {
+    display: grid;
+    grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+    gap: 20px;
+    padding: 16px 20px 20px;
+    grid-auto-rows: max-content;
+    overflow: auto;
+    flex: 1 1 auto;
+    min-height: 0;
   }
-  #revisionsModal .modal-box ul {
+  #revisionsModal #revList {
     list-style: none;
-    padding: 0;
-    max-height: 300px;
+    margin: 0;
+    padding: 0 4px 0 0;
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    max-height: calc(100vh - 170px);
     overflow-y: auto;
   }
-  #revisionsModal .modal-box li {
-    margin-bottom: 8px;
-  }
+  #revisionsModal #revList li { margin: 0; }
   #revisionsModal #revList .rev-btn {
-    display: block;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 14px;
+    align-items: center;
     width: 100%;
+    margin: 0;
+    padding: 10px 12px;
     text-align: left;
     background: #FFFFFF;
     color: #102A43;
     border: 2px solid #CAD2D3;
-    padding: 10px 14px;
-    border-radius: 8px;
-    cursor: pointer;
-    opacity: 1;
-    font-weight: 500;
+    border-radius: 12px;
     box-shadow: none;
     transform: none;
-  }
-  #revisionsModal #revList li:nth-child(even) .rev-btn {
-    background: #F0F4F8;
+    opacity: 1;
+    cursor: pointer;
+    font-family: 'Roboto', sans-serif;
+    font-weight: 400;
   }
   #revisionsModal #revList .rev-btn:hover {
-    background: #E6F9EE;
-    border-color: #27AE60;
+    background: #E6F4EA;
+    border-color: #1E6B3A;
     color: #102A43;
   }
   #revisionsModal #revList li .rev-btn.selected,
@@ -464,30 +505,50 @@
     background: #1E6B3A;
     border-color: #1E6B3A;
     color: #FFFFFF;
-    font-weight: 700;
   }
-  #revTableContainer {
-    margin-top: 16px;
+  #revisionsModal .rev-day {
+    grid-row: span 2;
+    min-width: 52px;
+    text-align: center;
+    font: 700 26px/1 'Montserrat', sans-serif;
   }
-  #revisionsModal .modal-box {
-  position: relative;    /* нужно, за да работи absolute на close-modal */
-  /* … останалите правила … */
-}
-
-#revisionsModal .close-modal {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  background: transparent;
-  border: none;
-  font-size: 1.25rem;
-  cursor: pointer;
-  color: var(--color-text-light);
-}
-#revisionsModal .close-modal:hover {
-  color: var(--color-accent);
-  transform: scale(1.2);
-}
+  #revisionsModal .rev-day small {
+    display: block;
+    margin-top: 4px;
+    font: 600 12px 'Roboto', sans-serif;
+    opacity: 0.85;
+  }
+  #revisionsModal .rev-who { font-weight: 500; font-size: 15px; line-height: 1.3; }
+  #revisionsModal .rev-meta { font-size: 13px; opacity: 0.8; }
+  #revisionsModal .rev-empty { color: #4A6272; padding: 8px 2px; }
+  #revisionsModal .rv-sum {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    align-items: baseline;
+    margin: 0 0 12px;
+    font-size: 15px;
+    color: #334E68;
+  }
+  #revisionsModal .rv-sum b { font: 700 20px 'Roboto', sans-serif; color: #102A43; }
+  #revisionsModal .rv-hint { color: #4A6272; padding: 24px 8px; text-align: center; }
+  #revTableContainer { min-width: 0; }
+  #revisionsModal .rv-scroll { overflow-x: auto; }
+  #revisionsModal .rv-scroll table { width: 100%; margin: 0; }
+  #revisionsModal .rv-num { text-align: right; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #revisionsModal .rv-code { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #revisionsModal .rv-foot {
+    padding: 0 20px 16px;
+  }
+  @media (max-width: 760px) {
+    #revisionsModal { padding: 0; align-items: stretch; }
+    #revisionsModal .modal-box { max-height: 100vh; border-radius: 0; }
+    #revisionsModal .rv-split { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+    #revisionsModal #revList { max-height: 220px; }
+    #revisionsModal .rv-head { padding: 12px; }
+    #revisionsModal .rv-head h2 { flex: 1 1 0; font-size: 1.15rem; }
+    #revisionsModal #revSearch { flex: 1 1 100%; order: 3; }
+  }
 
 .login-bar { display:flex; gap:8px; align-items:center; justify-content:flex-end; padding:12px 24px; background:#1e3a2a; }
 .login-bar input { padding:8px 12px; border:1px solid #2f6a4b; border-radius:8px; background:#173324; color:#fff; font-size:0.9rem; }
@@ -638,60 +699,20 @@ body.revision-active .btn-group.group-tools {
   <button id="scrollToTopBtn"><i class="fas fa-arrow-up"></i></button>
 
 <!-- Модал за преглед на ревизии -->
-<div id="revisionsModal" style="
-    display: none;
-    position: fixed;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    background: rgba(0,0,0,0.5);
-    justify-content: center;
-    align-items: center;
-    z-index: 1000;
-">
-  <div class="modal-box" style="
-      position: relative;
-      background: #fff;
-      padding: 24px;
-      border-radius: 16px;
-      max-width: 800px;
-      width: 90%;
-      max-height: 90%;
-      box-shadow: 0 8px 24px rgba(16,42,67,0.08);
-      overflow: auto;
-  ">
-    <!-- ✖ бутон в горния десен ъгъл -->
-    <button class="close-modal" style="
-        position: absolute;
-        top: 16px;
-        right: 16px;
-        background: transparent;
-        border: none;
-        font-size: 1.25rem;
-        cursor: pointer;
-        color: #334E68;
-    ">✖</button>
-
-    <h2 style="margin-top: 0;">Ревизии за магазин: <span id="revStoreName"></span></h2>
-
-    <ul id="revList" style="
-        list-style: none;
-        padding-left: 0;
-        max-height: 200px;
-        overflow-y: auto;
-        margin-bottom: 16px;
-    "></ul>
-
-    <div id="revTableContainer"></div>
-
-    <button class="close-revisions" style="
-        margin-top: 24px;
-        background: #E74C3C;
-        color: white;
-        border: none;
-        padding: 8px 16px;
-        border-radius: 8px;
-        cursor: pointer;
-    ">Затвори</button>
+<div id="revisionsModal">
+  <div class="modal-box">
+    <div class="rv-head">
+      <h2>Ревизии · магазин <span id="revStoreName"></span></h2>
+      <input type="search" id="revSearch" placeholder="Търси артикул или код…" autocomplete="off">
+      <button class="close-modal" title="Затвори">✖</button>
+    </div>
+    <div class="rv-split">
+      <ul id="revList"></ul>
+      <div id="revTableContainer"></div>
+    </div>
+    <div class="rv-foot">
+      <button class="close-revisions" style="background:#E74C3C;color:#fff;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;">Затвори</button>
+    </div>
   </div>
 </div>
 <!-- 2. Модален прозорец -->
@@ -1296,11 +1317,34 @@ function addRowToTable(articleNumber, description, barcode, quantity) {
   tb.appendChild(tr);
   document.getElementById('itemDetails').style.display = 'table';
 }
-// 16. Преглед на ревизии – единствен обработчик за бутона
+// 16. Преглед на ревизии – две колони (списък вляво, таблица вдясно)
+const REV_MONTHS = ['ян', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'];
+let revCurrent = null;   // { rev, data } на избраната ревизия
+let revRequest = 0;      // защита при бързо цъкане между ревизии
+
 function escapeRevHtml(v) {
   return String(v == null ? '' : v)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
+function revTitleCase(s) {
+  return String(s).toLowerCase().replace(/(^|[\s-])\S/g, m => m.toUpperCase());
+}
+
+// „840009_НАДЕЖДА ЗГУРОВСКА_РАЙНА АЛЕКСИЕВА_2026-11-01“ → имена + дата
+function parseRevision(r) {
+  const parts = String(r.name || '').split('_').map(p => p.trim()).filter(Boolean);
+  let dateStr = (r.date || '').slice(0, 10);
+  if (parts.length && /^\d{4}-\d{2}-\d{2}$/.test(parts[parts.length - 1])) dateStr = parts.pop();
+  const people = parts.slice(1).map(revTitleCase);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  return {
+    day: m ? String(+m[3]) : '',
+    mon: m ? REV_MONTHS[+m[2] - 1] + ' ' + m[1] : '',
+    who: people.length ? people.join(' и ') : r.name,
+    when: r.date || ''
+  };
 }
 
 function openRevisions() {
@@ -1310,9 +1354,11 @@ function openRevisions() {
   const btn  = document.getElementById('viewRevisionsBtn');
   const list = document.getElementById('revList');
   btn.disabled = true;
+  revCurrent = null;
   document.getElementById('revStoreName').textContent = store;
+  document.getElementById('revSearch').value = '';
   document.getElementById('revTableContainer').innerHTML = '';
-  list.innerHTML = '<li>Зареждане...</li>';
+  list.innerHTML = '<li class="rev-empty">Зареждане...</li>';
   document.getElementById('revisionsModal').style.display = 'flex';
 
   google.script.run
@@ -1322,67 +1368,121 @@ function openRevisions() {
     })
     .withFailureHandler(err => {
       btn.disabled = false;
-      list.innerHTML = '<li>Грешка: ' + escapeRevHtml(err && err.message ? err.message : err) + '</li>';
+      list.innerHTML = '<li class="rev-empty">Грешка: ' + escapeRevHtml(err && err.message ? err.message : err) + '</li>';
     })
     .listRevisions(store);
 }
 document.getElementById('viewRevisionsBtn').addEventListener('click', openRevisions);
+document.getElementById('revSearch').addEventListener('input', () => {
+  if (revCurrent) renderRevisionTable(revCurrent.data);
+});
 
 function renderRevisions(revs) {
   const list = document.getElementById('revList');
+  const container = document.getElementById('revTableContainer');
   list.innerHTML = '';
   if (!revs || !revs.length) {
-    list.innerHTML = '<li>Няма открити ревизии за този магазин.</li>';
+    list.innerHTML = '<li class="rev-empty">Няма открити ревизии за този магазин.</li>';
+    container.innerHTML = '';
     return;
   }
   revs.forEach(r => {
+    const info = parseRevision(r);
     const btn = document.createElement('button');
+    btn.type = 'button';
     btn.className = 'rev-btn';
-    btn.textContent = `${r.date} — ${r.name}`;
+    btn.title = r.name;
+    btn.innerHTML =
+      `<span class="rev-day">${escapeRevHtml(info.day)}<small>${escapeRevHtml(info.mon)}</small></span>` +
+      `<span class="rev-who">${escapeRevHtml(info.who)}</span>` +
+      `<span class="rev-meta">Записана ${escapeRevHtml(info.when)}</span>`;
     btn.addEventListener('click', () => {
       list.querySelectorAll('.rev-btn').forEach(b => b.classList.remove('selected'));
       btn.classList.add('selected');
-      loadRevisionData(r.id);
+      loadRevisionData(r, info);
     });
     const li = document.createElement('li');
     li.appendChild(btn);
     list.appendChild(li);
   });
+  container.innerHTML = '<p class="rv-hint">Изберете ревизия от списъка вляво.</p>';
+  // Отваряме най-новата веднага
+  list.querySelector('.rev-btn').click();
 }
 
-function loadRevisionData(fileId) {
+function loadRevisionData(rev, info) {
   const container = document.getElementById('revTableContainer');
-  container.innerHTML = '<p>Зареждане на ревизията...</p>';
+  const req = ++revRequest;
+  revCurrent = null;
+  container.innerHTML = '<p class="rv-hint">Зареждане на ревизията...</p>';
   google.script.run
     .withFailureHandler(e => {
-      container.innerHTML = '<p>Грешка: ' + escapeRevHtml(e && e.message ? e.message : e) + '</p>';
+      if (req !== revRequest) return;
+      container.innerHTML = '<p class="rv-hint">Грешка: ' + escapeRevHtml(e && e.message ? e.message : e) + '</p>';
     })
-    .withSuccessHandler(renderRevisionTable)
-    .getRevisionData(fileId);
+    .withSuccessHandler(data => {
+      if (req !== revRequest) return;
+      revCurrent = { rev: rev, info: info, data: data };
+      renderRevisionTable(data);
+    })
+    .getRevisionData(rev.id);
+}
+
+function revParseNumber(v) {
+  const s = String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.');
+  return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : null;
 }
 
 function renderRevisionTable(data) {
   const container = document.getElementById('revTableContainer');
   if (!container) return;
   if (!Array.isArray(data) || data.length < 2 || !Array.isArray(data[0])) {
-    container.innerHTML = '<p>Ревизията е празна или не може да бъде прочетена.</p>';
+    container.innerHTML = '<p class="rv-hint">Ревизията е празна или не може да бъде прочетена.</p>';
     return;
   }
   const headers = data[0];
-  const rows    = data.slice(1);
-  let html = '<p>Артикули: ' + rows.length + '</p>'
-           + '<table><thead><tr>'
-           + headers.map(h => `<th>${escapeRevHtml(h)}</th>`).join('')
-           + '</tr></thead><tbody>';
-  rows.forEach(r => {
-    if (!Array.isArray(r)) return;
-    html += '<tr>' + r.map(c => `<td>${escapeRevHtml(c)}</td>`).join('') + '</tr>';
+  const rows    = data.slice(1).filter(Array.isArray);
+
+  // Колона с количество: по заглавие, иначе последната изцяло числова колона
+  let qtyCol = headers.findIndex(h => /количество|кол\./i.test(String(h)));
+  if (qtyCol < 0) {
+    for (let i = headers.length - 1; i >= 0; i--) {
+      if (rows.length && rows.every(r => String(r[i]).trim() === '' || revParseNumber(r[i]) !== null)) { qtyCol = i; break; }
+    }
+  }
+  const total = qtyCol < 0 ? null : rows.reduce((a, r) => a + (revParseNumber(r[qtyCol]) || 0), 0);
+
+  const q = document.getElementById('revSearch').value.trim().toLowerCase();
+  const shown = q ? rows.filter(r => r.some(c => String(c).toLowerCase().includes(q))) : rows;
+
+  const info = revCurrent && revCurrent.info;
+  let html = '<div class="rv-sum">';
+  if (info) html += `<span><b>${escapeRevHtml(info.day)} ${escapeRevHtml(info.mon)}</b> · ${escapeRevHtml(info.who)}</span>`;
+  html += `<span><b>${rows.length}</b> артикула</span>`;
+  if (total !== null) html += `<span><b>${total.toLocaleString('bg-BG', { maximumFractionDigits: 3 })}</b> общо количество</span>`;
+  html += '</div>';
+
+  if (!shown.length) {
+    html += `<p class="rv-hint">Няма артикул „${escapeRevHtml(q)}“ в тази ревизия.</p>`;
+    container.innerHTML = html;
+    return;
+  }
+
+  html += '<div class="rv-scroll"><table><thead><tr>'
+        + headers.map((h, i) => `<th${i === qtyCol ? ' class="rv-num"' : ''}>${escapeRevHtml(h)}</th>`).join('')
+        + '</tr></thead><tbody>';
+  shown.forEach(r => {
+    html += '<tr>' + r.map((c, i) =>
+      `<td${i === qtyCol ? ' class="rv-num"' : i === 0 ? ' class="rv-code"' : ''}>${escapeRevHtml(c)}</td>`
+    ).join('') + '</tr>';
   });
-  html += '</tbody></table>';
+  html += '</tbody></table></div>';
   container.innerHTML = html;
 }
 
 function closeRevisions() {
+  revRequest++;
+  revCurrent = null;
   document.getElementById('revisionsModal').style.display = 'none';
   document.getElementById('revTableContainer').innerHTML = '';
 }
