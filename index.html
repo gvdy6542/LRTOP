@@ -21,21 +21,27 @@
 
 
   :root {
-    /* Цветова палитра */
-    --color-primary:         #40E0D0; /* тюркоазено */
-    --color-primary-light:   #D1F4F1;
-    --color-secondary:       #27AE60; /* зелено */
-    --color-secondary-light: #E6F9EE;
-    --color-accent:          #E74C3C; /* червено */
-    --color-accent-light:    #FDE9E8;
-
-    --color-bg-start:        #F0F4F8;
-    --color-bg-end:          #D9E2EC;
-    --color-card:            #FFFFFF;
-    --color-border:          #CAD2D3;
-    --color-text:            #102A43;
-    --color-text-light:      #334E68;
-    --shadow-light:          rgba(16, 42, 67, 0.08);
+    --color-primary: #2f6a4b;
+    --color-primary-hover: #3d8260;
+    --color-primary-light: #e6f0eb;
+    --color-secondary: #8a4f2b;
+    --color-secondary-hover: #a0623a;
+    --color-secondary-light: #f5ece4;
+    --color-ppr: #7c3aed;
+    --color-ppr-hover: #8b5cf6;
+    --color-tools: #b22d30;
+    --color-tools-hover: #c94245;
+    --color-accent: #b22d30;
+    --color-accent-light: #fef2f2;
+    --color-danger: #b22d30;
+    --color-danger-hover: #c94245;
+    --color-bg-start: #f8f7f3;
+    --color-bg-end: #f8f7f3;
+    --color-card: rgba(255,255,255,0.92);
+    --color-border: #d4cfc5;
+    --color-text: #1a1a1a;
+    --color-text-light: #5a5546;
+    --shadow-light: rgba(47, 106, 75, 0.1);
   }
 
   * {
@@ -47,10 +53,24 @@
 
   body {
     font-family: 'Roboto', sans-serif;
-    background: linear-gradient(145deg, var(--color-bg-start), var(--color-bg-end));
+    background: var(--color-bg-start);
+    background-image: url('https://dobrotitsa.bg/wp-content/uploads/2020/09/DMK_website_carousel_2_2560x920.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
     color: var(--color-text);
     line-height: 1.6;
+    margin: 0; padding: 0;
   }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: rgba(248,247,243,0.75);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body > * { position: relative; z-index: 1; }
 
   .container {
     max-width: 900px;
@@ -108,18 +128,29 @@
   }
 
   .green-button {
-    background: var(--color-secondary);
+    background: var(--color-primary);
   }
   .green-button:hover {
-    background: #249C55;
+    background: var(--color-primary-hover);
   }
 
   .red-button {
-    background: var(--color-accent);
+    background: var(--color-danger);
   }
   .red-button:hover {
-    background: #CF3C2E;
+    background: var(--color-danger-hover);
   }
+
+  .btn-ppr { background: var(--color-ppr); color: #fff; }
+  .btn-ppr:hover { background: var(--color-ppr-hover); }
+  .btn-tools { background: var(--color-tools); color: #fff; }
+  .btn-tools:hover { background: var(--color-tools-hover); }
+  .btn-secondary { background: var(--color-secondary); color: #fff; }
+  .btn-secondary:hover { background: var(--color-secondary-hover); }
+  .btn-danger { background: var(--color-danger); color: #fff; }
+  .btn-danger:hover { background: var(--color-danger-hover); }
+  .btn-admin { background: #475569; color: #fff; }
+  .btn-admin:hover { background: #64748b; }
 
   .button-container {
     display: flex;
@@ -439,9 +470,61 @@
   transform: scale(1.2);
 }
 
-.login-bar { display:flex; gap:8px; justify-content:flex-end; padding:8px; background:#eef; }
-.login-bar input { padding:4px 8px; }
-.error-msg { color:red; font-size:0.9rem; margin-left:8px; }
+.login-bar { display:flex; gap:8px; align-items:center; justify-content:flex-end; padding:12px 24px; background:#1e3a2a; }
+.login-bar input { padding:8px 12px; border:1px solid #2f6a4b; border-radius:8px; background:#173324; color:#fff; font-size:0.9rem; }
+.login-bar input::placeholder { color: #94a3b8; }
+.login-bar button { background:var(--color-primary); border-radius:8px; padding:8px 20px; font-size:0.9rem; }
+.error-msg { color:#f87171; font-size:0.9rem; margin-left:8px; }
+
+/* Section groups */
+.section-card { background:var(--color-card); border-radius:12px; padding:20px 24px; margin-bottom:20px; box-shadow:0 4px 24px var(--shadow-light); }
+.section-title { font-family:'Montserrat',sans-serif; font-size:1.1rem; color:var(--color-text); margin-bottom:14px; font-weight:600; }
+.section-title i { color:var(--color-primary); margin-right:8px; }
+
+.btn-group { background:var(--color-card); border-radius:12px; padding:16px 20px; margin-bottom:12px; box-shadow:0 4px 24px var(--shadow-light); }
+.group-title { font-family:'Montserrat',sans-serif; font-size:0.8rem; text-transform:uppercase; letter-spacing:1px; color:var(--color-text-light); margin-bottom:10px; font-weight:600; }
+.btn-row { display:flex; flex-wrap:wrap; gap:10px; }
+
+.calc-card { background:var(--color-card); border:1px solid var(--color-border); border-radius:12px; padding:16px 20px; margin-bottom:20px; max-width:360px; margin-left:auto; margin-right:auto; box-shadow:0 4px 24px var(--shadow-light); }
+.calc-title { font-size:1rem; color:var(--color-primary); margin-bottom:10px; font-weight:600; }
+.calc-title i { margin-right:6px; }
+.calc-fields { display:flex; gap:12px; }
+.calc-fields label { flex:1; font-size:0.9rem; color:var(--color-text-light); }
+.calc-fields input { width:100%; padding:10px; border:1px solid var(--color-border); border-radius:8px; font-size:1rem; margin-top:4px; }
+
+.app-header { text-align:center; margin-bottom:20px; }
+.logos-row { display:flex; justify-content:center; align-items:center; gap:32px; margin-bottom:12px; }
+.app-logo { max-height:140px; width:auto; }
+.app-header h1 { font-family:'Montserrat',sans-serif; font-size:1.6rem; color:var(--color-primary); font-weight:700; margin-top:8px; letter-spacing:0.5px; }
+
+/* Таблица с фиксиран header и скрол */
+.table-container {
+  max-height: 65vh;
+  overflow-y: auto;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px var(--shadow-light);
+}
+.table-container table { border-collapse: separate; border-spacing: 0; }
+.table-container thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--color-primary);
+  color: #fff;
+}
+
+/* Скриване на бутон-групите при активна ревизия (без групата с "Край на ревизия") */
+body.revision-active .calc-card,
+body.revision-active .btn-group.group-ppr,
+body.revision-active .btn-group.group-tools {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .calc-fields { flex-direction:column; }
+  .btn-row { flex-direction:column; }
+  .btn-row button { width:100%; }
+}
 
 </style>
 
@@ -451,69 +534,70 @@
   <div id="loginBar" class="login-bar">
     <input id="username" type="text" placeholder="Потребител">
     <input id="password" type="password" placeholder="Парола">
-    <button id="loginBtn">Влез</button>
+    <button id="loginBtn"><i class="fas fa-sign-in-alt"></i> Влез</button>
     <span id="loginError" class="error-msg"></span>
   </div>
+
   <div class="container">
-    <header style="text-align: center;">
+    <header class="app-header">
+      <div class="logos-row">
+        <img src="https://drive.google.com/thumbnail?id=13-Ji3ktS3Uv9zl2bcuLNTT4mvC6hHnNZ&sz=w300" alt="Добротица" class="app-logo">
+        <img src="https://dobrotitsa.bg/wp-content/uploads/2020/04/dmk-logo-1.png" alt="ДМК" class="app-logo">
+      </div>
       <h1>Недко Недков - Овчарово ЕООД</h1>
     </header>
-     <div style="margin: 15px auto; padding: 15px; border: 1px solid #ccc; border-radius: 10px; background: #f3fff3; max-width: 320px;">
-  <h3 style="margin-top: 0; font-size: 18px; color: #064e3b;">💱 Калкулатор ЛВ ⇄ ЕВРО</h3>
-  <label style="display:block; margin-bottom:8px;">
-    Лева:
-    <input type="number" id="bgn" step="0.01" style="width: 100%; padding: 6px; font-size: 16px;">
-  </label>
-  <label style="display:block; margin-bottom:8px;">
-    Евро:
-    <input type="number" id="eur" step="0.01" style="width: 100%; padding: 6px; font-size: 16px;">
-  </label>
-</div>
 
-    <input type="text" id="store" placeholder="Магазин" style="width:4cm;">
-    
-   
-
-
-    <h1 style="text-align: center;">Сканиране на баркод</h1>
-    <div id="nameFields">
-      <input type="text" id="name1" placeholder="Име Фамилия" style="width:10cm;">
-      <input type="text" id="name2" placeholder="Име Фамилия" style="width:10cm;">
+    <div class="calc-card">
+      <h3 class="calc-title"><i class="fas fa-exchange-alt"></i> Калкулатор ЛВ / ЕВРО</h3>
+      <div class="calc-fields">
+        <label>Лева: <input type="number" id="bgn" step="0.01"></label>
+        <label>Евро: <input type="number" id="eur" step="0.01"></label>
+      </div>
     </div>
-    <button id="startRevisionBtn" class="green-button">Започни ревизия</button>
 
-    <input type="text"
-           id="barcodeInput"
-           placeholder="Въведете баркод тук"
-           style="display:none; width:15cm; margin:0 auto;">
-
-    <div id="outputMessage">Добре дошли! Изберете „Започни ревизия“ или „Въвеждане на ППР“ </div>
-    <input type="number"
-           id="quantityInput"
-           placeholder="Количество"
-           step="0.001"
-           min="0.001"
-           maxlength="6">
-
-    <div class="button-container">
-      <button id="interfaceButton" style="display:none;">Обработка</button>
-      <button id="referenceButton" style="display:none;">ИНВЕНТАРИЗАЦИЯ</button>
-       <button id="viewRevisionsBtn"  class="green-button">Преглед на ревизии</button>  <!-- НОВ -->
-       <div id="pprButtons">
-         <!-- 1. Бутон за Въвеждане на ППР -->
-         <button id="pprBtn" class="green-button">Въвеждане на ППР</button>
-         <!-- 2. Бутон за проверка/корекция на ППР -->
-         <button id="checkPprBtn" class="green-button">Проверка на ППР</button>
-         <!-- Бутон за справка на брака -->
-         <button id="wasteBtn" class="green-button">Справка на брака</button>
-       </div>
-        <button id="labelsButton" class="green-button">Етикети</button>
-        <button id="goodsReceptionBtn" class="green-button" style="display:none;">Прием на стока</button>
-        <button id="adminBtn" class="green-button" style="display:none;">Admin</button>
-        <button id="refreshCacheBtn" class="green-button">Обнови кеш</button>
-
+    <div class="section-card">
+      <h2 class="section-title"><i class="fas fa-barcode"></i> Сканиране на баркод</h2>
+      <div style="display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+        <input type="text" id="store" placeholder="Магазин" style="max-width:160px;">
+        <div id="nameFields" style="display:flex; gap:12px; flex:1;">
+          <input type="text" id="name1" placeholder="Име Фамилия">
+          <input type="text" id="name2" placeholder="Име Фамилия">
+        </div>
+      </div>
+      <button id="startRevisionBtn" class="green-button"><i class="fas fa-play"></i> Започни ревизия</button>
+      <input type="text" id="barcodeInput" placeholder="Въведете баркод тук" style="display:none; width:100%; margin:16px 0;">
+      <div id="outputMessage">Добре дошли! Изберете „Започни ревизия" или „Въвеждане на ППР"</div>
+      <input type="number" id="quantityInput" placeholder="Количество" step="0.001" min="0.001" maxlength="6">
     </div>
-    
+
+    <div class="btn-group">
+      <h3 class="group-title"><i class="fas fa-clipboard-check"></i> Ревизия</h3>
+      <div class="btn-row">
+        <button id="viewRevisionsBtn" class="green-button"><i class="fas fa-list"></i> Преглед на ревизии</button>
+        <button id="finishBtn" class="red-button btn-danger"><i class="fas fa-stop"></i> Край на ревизия</button>
+      </div>
+    </div>
+
+    <div class="btn-group group-ppr">
+      <h3 class="group-title"><i class="fas fa-file-alt"></i> ППР</h3>
+      <div id="pprButtons" class="btn-row">
+        <button id="pprBtn" class="green-button btn-ppr"><i class="fas fa-file-alt"></i> Въвеждане на ППР</button>
+        <button id="checkPprBtn" class="green-button btn-ppr"><i class="fas fa-search"></i> Проверка на ППР</button>
+      </div>
+    </div>
+
+    <div class="btn-group group-tools">
+      <h3 class="group-title"><i class="fas fa-tools"></i> Инструменти</h3>
+      <div class="btn-row button-container">
+        <button id="wasteBtn" class="green-button btn-tools"><i class="fas fa-chart-bar"></i> Справка на брака</button>
+        <button id="labelsButton" class="green-button btn-tools"><i class="fas fa-tags"></i> Етикети</button>
+        <button id="goodsReceptionBtn" class="green-button btn-tools" style="display:none;"><i class="fas fa-truck"></i> Прием на стока</button>
+        <button id="interfaceButton" class="btn-tools" style="display:none;"><i class="fas fa-folder-open"></i> Обработка</button>
+        <button id="referenceButton" class="btn-tools" style="display:none;"><i class="fas fa-clipboard-list"></i> ИНВЕНТАРИЗАЦИЯ</button>
+        <button id="refreshCacheBtn" class="green-button btn-secondary"><i class="fas fa-sync"></i> Обнови кеш</button>
+        <button id="adminBtn" class="green-button btn-admin" style="display:none;"><i class="fas fa-cog"></i> Admin</button>
+      </div>
+    </div>
 
     <div class="table-container">
       <table id="itemDetails" style="display:none;">
@@ -530,11 +614,9 @@
       </table>
     </div>
 
-    <button id="finishBtn" class="red-button">Край на ревизия</button>
-
   </div>
 
-  <button id="scrollToTopBtn">Горе</button>
+  <button id="scrollToTopBtn"><i class="fas fa-arrow-up"></i></button>
 
 <!-- Модал за преглед на ревизии -->
 <div id="revisionsModal" style="
@@ -832,6 +914,7 @@ function showResumePrompt(message, data) {
     startRevision();
     JSON.parse(data).forEach(r => addRowToTable(...r));
     document.getElementById('itemDetails').style.display = 'table';
+    document.body.classList.add('revision-active');
     overlay.remove();
   });
 
@@ -897,6 +980,7 @@ document.addEventListener('click', e => {
           document.getElementById('nameFields').style.display = 'none';
           document.getElementById('barcodeInput').style.display = 'block';
           btn.style.display = 'none';
+          document.body.classList.add('revision-active');
           document.getElementById('barcodeInput').focus();
           document.getElementById('outputMessage').textContent = 'Ревизията е стартирана.';
         })
@@ -936,11 +1020,14 @@ document.addEventListener('click', e => {
 
     // 7. Update UI
     function updateItemDetails(ic,inb,bc,qt) {
-      let msg = 'Артикул: '+inb;
-      if (qt!=null) msg += ', '+qt.toFixed(3)+' кг';
-      document.getElementById('outputMessage').textContent = msg;
-      if (qt!=null) appendOrUpdateTable(ic,inb,bc,qt);
-      else showQuantityInput(ic,inb,bc);
+      if (qt!=null) {
+        var unit = (qt === Math.floor(qt)) ? ' бр.' : ' кг';
+        document.getElementById('outputMessage').textContent = 'Последно добавен: ' + inb + ' — ' + qt.toFixed(3) + unit;
+        appendOrUpdateTable(ic,inb,bc,qt);
+      } else {
+        document.getElementById('outputMessage').textContent = 'Артикул: ' + inb;
+        showQuantityInput(ic,inb,bc);
+      }
     }
 
    // 8. Show quantity input като централен модал
@@ -992,7 +1079,8 @@ function showQuantityInput(ic, inb, bc) {
       // записваме и затваряме модала
       appendOrUpdateTable(ic, inb, bc, v);
       overlay.remove();
-      out.textContent = 'Артикулът е добавен!';
+      var unit = (v === Math.floor(v)) ? ' бр.' : ' кг';
+      out.textContent = 'Последно добавен: ' + inb + ' — ' + v.toFixed(3) + unit;
       // връщаме фокуса на полето за баркод
       const bcInput = document.getElementById('barcodeInput');
       bcInput.value = '';
@@ -1111,6 +1199,7 @@ function downloadAndSave() {
       out.textContent = res;
       // малко изчакване и скриване
       setTimeout(() => out.classList.remove('show'), 1500);
+      document.body.classList.remove('revision-active');
       localStorage.removeItem('revisionData');
       localStorage.removeItem('revisionTimestamp');
       clearTable();

@@ -204,14 +204,58 @@ function findByShortCode(shortCode) {
 
 /**
  * Forces rebuilding of the items cache and persisting it to Drive.
+ * Merges new data with existing cache: keeps old shortCodes/barcodes
+ * when the spreadsheet cell is empty, updates prices always.
  * @return {{ok:boolean,count:number}}
  */
 function refreshItemsCache() {
-  const index = buildItemsIndex_();
-  saveIndexToFile_(index);
+  const oldIndex = loadIndexFromFile_() || { byCode: {}, byBarcode: {}, byShortCode: {} };
+  const newIndex = buildItemsIndex_();
+
+  // Merge: for each item in old index, if it still exists in the new data
+  // but has empty fields, keep the old values (except price which always updates)
+  for (const code in oldIndex.byCode) {
+    const oldItem = oldIndex.byCode[code];
+    const newItem = newIndex.byCode[code];
+    if (newItem) {
+      // Keep old shortCode if new one is empty
+      if (!newItem.shortCode && oldItem.shortCode) {
+        newItem.shortCode = oldItem.shortCode;
+        newIndex.byShortCode[oldItem.shortCode] = newItem;
+      }
+      // Keep old barcode if new one is empty
+      if (!newItem.barcode && oldItem.barcode) {
+        newItem.barcode = oldItem.barcode;
+        newIndex.byBarcode[oldItem.barcode] = newItem;
+      }
+      // Keep old name if new one is empty
+      if (!newItem.name && oldItem.name) {
+        newItem.name = oldItem.name;
+      }
+    } else {
+      // Item was removed from spreadsheet but keep it in index
+      newIndex.byCode[code] = oldItem;
+      if (oldItem.barcode) newIndex.byBarcode[oldItem.barcode] = oldItem;
+      if (oldItem.shortCode) newIndex.byShortCode[oldItem.shortCode] = oldItem;
+    }
+  }
+
+  // Also preserve old shortCode/barcode mappings for items not matched by code
+  for (const sc in oldIndex.byShortCode) {
+    if (!newIndex.byShortCode[sc]) {
+      newIndex.byShortCode[sc] = oldIndex.byShortCode[sc];
+    }
+  }
+  for (const bc in oldIndex.byBarcode) {
+    if (!newIndex.byBarcode[bc]) {
+      newIndex.byBarcode[bc] = oldIndex.byBarcode[bc];
+    }
+  }
+
+  saveIndexToFile_(newIndex);
   const cache = CacheService.getScriptCache();
-  saveItemsIndexToCache_(cache, index);
-  return { ok: true, count: Object.keys(index.byCode || {}).length };
+  saveItemsIndexToCache_(cache, newIndex);
+  return { ok: true, count: Object.keys(newIndex.byCode || {}).length };
 }
 
 /**
@@ -306,13 +350,19 @@ function updateCacheEntry(key, value) {
 }
 
 /**
- * Зарежда данните от „666“ в кеш за бърз достъп.
+ * Зарежда данните от „666" в кеш за бърз достъп.
+ * Слива с вече съществуващия Drive индекс — празни полета в таблицата
+ * НЕ затриват стари стойности (кратък код, баркод, име).
+ * Цената винаги се обновява от таблицата.
  * @return {{byCode:Object,byBarcode:Object,byShortCode:Object}}
  */
 function loadItemsCache() {
   const sheet = SpreadsheetApp.openById(MAIN_SS_ID)
                                .getSheetByName(ITEMS_SHEET_NAME);
   if (!sheet) return { byCode: {}, byBarcode: {}, byShortCode: {} };
+
+  // Зареди старите данни от Drive файла
+  const oldIndex = loadIndexFromFile_() || { byCode: {}, byBarcode: {}, byShortCode: {} };
 
   const rows = sheet.getRange('A:E').getValues();
   const byCode = {};
@@ -321,10 +371,18 @@ function loadItemsCache() {
 
   rows.forEach(r => {
     const code = String(r[0]).trim();
-    const name = String(r[1]).trim();
-    const barcode = String(r[2]).trim();
-    const shortCode = String(r[3]).trim();
+    let name = String(r[1]).trim();
+    let barcode = String(r[2]).trim();
+    let shortCode = String(r[3]).trim();
     if (!code && !barcode && !shortCode) return;
+
+    // Ако има стар запис за този код — запази празните полета от старите данни
+    const oldItem = code ? oldIndex.byCode[code] : null;
+    if (oldItem) {
+      if (!shortCode && oldItem.shortCode) shortCode = oldItem.shortCode;
+      if (!barcode && oldItem.barcode) barcode = oldItem.barcode;
+      if (!name && oldItem.name) name = oldItem.name;
+    }
 
     const rawPrice = String(r[4])
       .replace(/[^0-9.,]/g, '')
@@ -349,6 +407,16 @@ function loadItemsCache() {
       byShortCode[shortCode] = item;
     }
   });
+
+  // Запази артикули от стария индекс, които вече ги няма в таблицата
+  for (const code in oldIndex.byCode) {
+    if (!byCode[code]) {
+      const oldItem = oldIndex.byCode[code];
+      byCode[code] = oldItem;
+      if (oldItem.barcode) byBarcode[oldItem.barcode] = oldItem;
+      if (oldItem.shortCode) byShortCode[oldItem.shortCode] = oldItem;
+    }
+  }
 
   const data = { byCode: byCode, byBarcode: byBarcode, byShortCode: byShortCode };
 
@@ -444,11 +512,14 @@ const DEFAULT_CONFIG = {
   parentFolderId: '',
   revisionParentFolderId: '',
   pprFolderId: '',
-  showInterfaceButton: false,
-  showReferenceButton: false,
-  showLabelsButton: false,
-  showPprButtons: false,
-  showViewRevisionsBtn: false,
+  goodsReceptionFolderId: '',
+  goodsReceptionEmail: '',
+  showInterfaceButton: true,
+  showReferenceButton: true,
+  showLabelsButton: true,
+  showPprButtons: true,
+  showViewRevisionsBtn: true,
+  showGoodsReceptionBtn: true,
   adminEmails: ''
 };
 
@@ -503,13 +574,38 @@ function getConfig() {
     parentFolderId: cfg.parentFolderId || DEFAULT_CONFIG.parentFolderId,
     revisionParentFolderId: cfg.revisionParentFolderId || DEFAULT_CONFIG.revisionParentFolderId,
     pprFolderId: cfg.pprFolderId || DEFAULT_CONFIG.pprFolderId,
+    goodsReceptionFolderId: cfg.goodsReceptionFolderId || DEFAULT_CONFIG.goodsReceptionFolderId,
+    goodsReceptionEmail: cfg.goodsReceptionEmail || DEFAULT_CONFIG.goodsReceptionEmail,
     showInterfaceButton: bool(cfg.showInterfaceButton, DEFAULT_CONFIG.showInterfaceButton),
     showReferenceButton: bool(cfg.showReferenceButton, DEFAULT_CONFIG.showReferenceButton),
     showLabelsButton: bool(cfg.showLabelsButton, DEFAULT_CONFIG.showLabelsButton),
     showPprButtons: bool(cfg.showPprButtons, DEFAULT_CONFIG.showPprButtons),
     showViewRevisionsBtn: bool(cfg.showViewRevisionsBtn, DEFAULT_CONFIG.showViewRevisionsBtn),
+    showGoodsReceptionBtn: bool(cfg.showGoodsReceptionBtn, DEFAULT_CONFIG.showGoodsReceptionBtn),
     adminEmails: cfg.adminEmails || DEFAULT_CONFIG.adminEmails
   };
+}
+
+/**
+ * Включва всички бутони в Config листа. Пусни веднъж от Script Editor.
+ */
+function enableAllButtons() {
+  var ss = SpreadsheetApp.openById(CONFIG_SS_ID);
+  var sheet = ss.getSheetByName('Config');
+  if (!sheet) return;
+  var data = sheet.getDataRange().getValues();
+  var buttonKeys = [
+    'showInterfaceButton', 'showReferenceButton', 'showLabelsButton',
+    'showPprButtons', 'showViewRevisionsBtn', 'showGoodsReceptionBtn'
+  ];
+  for (var i = 1; i < data.length; i++) {
+    var key = String(data[i][0]).trim();
+    if (buttonKeys.indexOf(key) >= 0) {
+      sheet.getRange(i + 1, 2).setValue('TRUE');
+    }
+  }
+  SpreadsheetApp.flush();
+  return 'Done – all buttons enabled.';
 }
 
 function saveConfig(config) {
@@ -2263,4 +2359,277 @@ function login(username, password) {
     return { success: false, message: 'Invalid username or password' };
   }
   return { success: true };
+}
+
+/* ==================== Goods Reception (Прием на стока) ==================== */
+
+const SUPPLIERS_SHEET_NAME = 'Доставчици';
+
+/**
+ * Creates the "Доставчици" sheet and populates it with initial MIO data.
+ * Run once to initialize.
+ */
+function createSuppliersSheet() {
+  const ss = SpreadsheetApp.openById(MAIN_SS_ID);
+  let sheet = ss.getSheetByName(SUPPLIERS_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(SUPPLIERS_SHEET_NAME);
+  } else {
+    sheet.clear();
+  }
+
+  const headers = ['Код доставчик', 'Име доставчик', 'Номер доставчик', 'Артикулен код', 'Имейл'];
+  const mioArticles = [
+    '870100004', '870100005', '870100009', '870100010',
+    '870100011', '870100013', '870100014', '870100015',
+    '870100016', '870100017', '870100018', '870100019',
+    '870100020', '870100021', '870100022', '870100023',
+    '870100132', '870100188', '870100201'
+  ];
+
+  const rows = [headers];
+  mioArticles.forEach(function(code) {
+    rows.push(['V07635', 'Мио ООД', '', code, '']);
+  });
+
+  sheet.getRange(1, 1, rows.length, 5).setValues(rows);
+  return { ok: true, count: mioArticles.length };
+}
+
+/**
+ * Returns suppliers for a given item code from the "Доставчици" sheet.
+ * @param {string} itemCode
+ * @return {Array<{supplierCode:string, supplierName:string, supplierNumber:string}>}
+ */
+function getSuppliersByItemCode(itemCode) {
+  const ss = SpreadsheetApp.openById(MAIN_SS_ID);
+  const sheet = ss.getSheetByName(SUPPLIERS_SHEET_NAME);
+  if (!sheet) return [];
+
+  const data = sheet.getDataRange().getValues();
+  const key = String(itemCode).trim();
+  const result = [];
+
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][3]).trim() === key) {
+      result.push({
+        supplierCode: String(data[i][0]).trim(),
+        supplierName: String(data[i][1]).trim(),
+        supplierNumber: String(data[i][2]).trim(),
+        supplierEmail: String(data[i][4] || '').trim()
+      });
+    }
+  }
+  return result;
+}
+
+/**
+ * Returns the HTML content for the goods reception page.
+ */
+function loadGoodsReceptionPage() {
+  return HtmlService.createHtmlOutputFromFile('goodsReception.html').getContent();
+}
+
+/**
+ * Returns the store number from STORE_NAMES map.
+ * @param {string} storeName
+ * @return {string}
+ */
+function getStoreNumber(storeName) {
+  const STORE_NAMES = {
+    '810000': 'С- София, ТЦ Боила',
+    '810001': 'М- София, жк. Люлин 1, бл.3 вх. А',
+    '810002': 'М- София, жк. Младост 3, бл. 304',
+    '810003': 'М- София, бул. Хр. Ботев 59',
+    '810004': 'М- София, ул. Дойран 10а',
+    '810005': 'М- София, бул. К. Величков',
+    '810006': 'М- София, бул. Ал. Дондуков 50',
+    '810007': 'М- София, жк. Младост 1, Магазин 6',
+    '810008': 'М- София, жк. Младост 1, Магазин 18',
+    '840001': 'М- Пловдив, ул. Житен пазар 5',
+    '840002': 'М- Пловдив, ул. Солунска 1а',
+    '840003': 'М- Пловдив, бул. Шипка 7, ет. 1, обект 19',
+    '840004': 'М- Пловдив, бул. Дунав 66',
+    '840005': 'М- Пловдив, ул. Петко Петков 11-13',
+    '840007': 'М- Пловдив, ул. Георги Кондолов 3',
+    '840008': 'М- Пловдив, ул. Георги Измирлиев 65, ет. 1',
+    '840009': 'М- Пловдив, бул. Васил Априлов 84',
+    '840010': 'М- Пловдив, ул. Славееви гори 95',
+    '840011': 'М- Пловдив, ул. Патриарх Евтимий 24',
+    '842180': 'С- Цалапица, ул. Тодор Ламбов 2а',
+    '842181': 'М- Цалапица, ул. Тодор Ламбов 2а',
+    '842182': 'ЕМ- Цалапица, ул. Тодор Ламбов 2а',
+    '843001': 'М- Карлово, ул. Свежен 6',
+    '844001': 'М- Пазарджик, ул. Ал. Стамболийски 38',
+    '860002': 'М- Ст. Загора, ул. Пазарска 13',
+    '860003': 'М- Ст. Загора, бул. Цар Симеон Велики 55',
+    '863001': 'М- Хасково, бул. България 136 б',
+    '876001': 'М- Тутракан, ул. Гео Милев 33',
+    '880001': 'М- Бургас, бул. Демокрация 100',
+    '880002': 'М- Бургас, жк. Меден Рудник, бл. 258, вх. А',
+    '888888': 'Изложения',
+    '890001': 'М- Варна, ЦКП до сладкарница Атлант',
+    '890002': 'М- Варна, ул. Пирин 2',
+    '890003': 'М- Варна, ул. Георги Бенковски 42',
+    '890004': 'М- Варна, ул. Иван Вазов 41-43',
+    '890005': 'М- Варна, ул. Васил Друмев 21',
+    '890006': 'М- Варна, кв. Виница, ул. Цар Борис ІІІ № 10',
+    '890007': 'М- Варна, Пазар Чаталджа обект 40 (затворен)',
+    '890008': 'М- Варна, Пазар Чайка',
+    '890009': 'М- Варна, ул. Д. Икономов 34',
+    '890010': 'М- Варна, Пазар Чаталджа 12-13',
+    '892951': 'М- Ген. Колево, Чаира',
+    '892952': 'Г- Ген. Колево, Чаира',
+    '893001': 'М- Добрич, ул. Отец Паисий 23',
+    '893002': 'М- Добрич, ЦКП Гъбката',
+    '893003': 'М- Добрич, ул. Хр. Ботев 91',
+    '893004': 'М- Добрич, ул. Хан Аспарух 8',
+    '893005': 'М- Добрич, жк. Добротица бл. 46',
+    '893006': 'М- Добрич, ул. 25-ти септември 58',
+    '893951': 'М- Овчарово, Стопански двор',
+    '893952': 'Г- Овчарово, Стопански двор',
+    '893953': 'Р- Овчарово, Стопански двор',
+    '895001': 'М- Ген. Тошево, ул. Дочо Михайлов 22',
+    '896001': 'М- Балчик, ул. Хр. Ботев 39',
+    '896401': 'М- Соколово, ул. Кирил и Методий',
+    '896402': 'Г- Соколово, ул. Кирил и Методий',
+    '896491': 'М- Кранево, път към Албена',
+    '896492': 'Г- Кранево, път към Албена',
+    '896502': 'М- Каварна, ул. Георги Кирков 7',
+    '896503': 'Г- Каварна, ул. Георги Кирков 7',
+    '896801': 'М- Шабла, ул. П. Българанов 6',
+    '897001': 'М- Шумен, ул. Цар Освободител 83'
+  };
+  // storeName is already the store number (e.g. '840007')
+  return storeName;
+}
+
+/**
+ * Generates an xlsx file for goods reception in the required format.
+ * @param {string} storeName - store number
+ * @param {string} supplierCode
+ * @param {string} supplierName
+ * @param {string} supplierNumber
+ * @param {Array<Array>} items - [[itemCode, itemName, quantity], ...]
+ * @param {string} supplierEmail - email from suppliers sheet
+ * @return {{url:string, fileName:string}}
+ */
+function generateGoodsReceptionFile(storeName, supplierCode, supplierName, supplierNumber, items, supplierEmail) {
+  const conf = getConfig();
+
+  // Create a new spreadsheet for the reception
+  const now = new Date();
+  const dateStr = Utilities.formatDate(now, Session.getScriptTimeZone(), 'dd.MM.yyyy');
+  const fileName = 'Заявка_' + supplierCode + '_' + storeName + '_' + dateStr;
+
+  const ss = SpreadsheetApp.create(fileName);
+  const sheet = ss.getActiveSheet();
+  sheet.setName('Лист1');
+
+  // Row 1: Supplier code | Supplier name | empty | empty | Store number
+  sheet.getRange(1, 1).setValue(supplierCode);
+  sheet.getRange(1, 2).setValue(supplierName);
+  sheet.getRange(1, 5).setValue(storeName);
+
+  // Row 2: Headers
+  sheet.getRange(2, 1).setValue('№');
+  sheet.getRange(2, 2).setValue('Код доставчик');
+  sheet.getRange(2, 3).setValue('Описание');
+  sheet.getRange(2, 4).setValue('МЕ');
+
+  // Row 3+: Data rows (only items with quantity > 0)
+  var rowNum = 3;
+  items.forEach(function(item) {
+    var qty = parseFloat(item[2]);
+    if (!qty || qty <= 0) return;
+    sheet.getRange(rowNum, 1).setValue(item[0]); // Article code
+    // Column B is empty
+    sheet.getRange(rowNum, 3).setValue(item[1]); // Name
+    sheet.getRange(rowNum, 4).setValue('БР');    // Unit
+    sheet.getRange(rowNum, 5).setValue(qty);     // Quantity
+    rowNum++;
+  });
+
+  SpreadsheetApp.flush();
+
+  // Move to goods reception folder if configured
+  var folderId = conf.goodsReceptionFolderId;
+  if (folderId) {
+    try {
+      var folder = DriveApp.getFolderById(folderId);
+      var subfolders = folder.getFoldersByName(storeName);
+      var targetFolder = subfolders.hasNext() ? subfolders.next() : folder.createFolder(storeName);
+      var file = DriveApp.getFileById(ss.getId());
+      targetFolder.addFile(file);
+      DriveApp.getRootFolder().removeFile(file);
+    } catch (e) {
+      Logger.log('Could not move file to folder: ' + e.message);
+    }
+  }
+
+  // Export as xlsx
+  var exportUrl = 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx';
+  var token = ScriptApp.getOAuthToken();
+  var response = UrlFetchApp.fetch(exportUrl, {
+    headers: { Authorization: 'Bearer ' + token }
+  });
+  var blob = response.getBlob().setName(fileName + '.xlsx');
+
+  // Save the xlsx to Drive too
+  var xlsxFile;
+  if (folderId) {
+    try {
+      var folder = DriveApp.getFolderById(folderId);
+      var subfolders = folder.getFoldersByName(storeName);
+      var targetFolder = subfolders.hasNext() ? subfolders.next() : folder.createFolder(storeName);
+      xlsxFile = targetFolder.createFile(blob);
+    } catch (e) {
+      xlsxFile = DriveApp.createFile(blob);
+    }
+  } else {
+    xlsxFile = DriveApp.createFile(blob);
+  }
+
+  // Delete the temporary Google Sheets file
+  DriveApp.getFileById(ss.getId()).setTrashed(true);
+
+  // Send email with attachment — combine supplier email + global config email
+  var allEmails = [];
+  if (supplierEmail) allEmails.push(supplierEmail);
+  if (conf.goodsReceptionEmail) allEmails.push(conf.goodsReceptionEmail);
+  var email = allEmails.join(',');
+  if (email) {
+    var htmlTable = '<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px;margin-top:10px;">' +
+      '<thead style="background:#f0f0f0;"><tr><th>Код</th><th>Описание</th><th>МЕ</th><th>Количество</th></tr></thead><tbody>';
+
+    items.forEach(function(item) {
+      var qty = parseFloat(item[2]);
+      if (!qty || qty <= 0) return;
+      htmlTable += '<tr><td>' + item[0] + '</td><td>' + item[1] + '</td><td>БР</td><td style="text-align:right;">' + qty + '</td></tr>';
+    });
+
+    htmlTable += '</tbody></table>';
+
+    MailApp.sendEmail({
+      to: email,
+      subject: 'Прием на стока: ' + supplierName + ' - магазин ' + storeName + ' (' + dateStr + ')',
+      htmlBody: '<div style="font-family:Arial,sans-serif;color:#333;font-size:16px;">' +
+        '<p><strong>Прием на стока</strong></p>' +
+        '<p>🏪 <strong>Магазин:</strong> ' + storeName + '<br>' +
+        '📦 <strong>Доставчик:</strong> ' + supplierCode + ' - ' + supplierName + '<br>' +
+        '📅 <strong>Дата:</strong> ' + dateStr + '</p>' +
+        '<p><strong>Артикули:</strong></p>' +
+        htmlTable +
+        '<hr style="border:none;border-top:1px solid #ddd;margin:20px 0;">' +
+        '<p style="color:#999;font-size:13px;">Този имейл е автоматично генериран.</p>' +
+        '</div>',
+      attachments: [blob]
+    });
+  }
+
+  return {
+    url: xlsxFile.getUrl(),
+    fileName: fileName + '.xlsx',
+    downloadUrl: 'https://drive.google.com/uc?export=download&id=' + xlsxFile.getId()
+  };
 }
